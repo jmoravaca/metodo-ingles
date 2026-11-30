@@ -122,6 +122,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin:4px 0}
 .live{min-height:48px}
 .hab-right .more .card{margin:0 0 22px}
 .hab-right .more .card h3:first-child{display:block;margin-top:0}
+.cgrp{margin:8px 0;padding:6px 0;border-top:1px solid var(--line,#e5e5ea)}.crow{margin:4px 0}
 </style>
 
 </head>
@@ -201,15 +202,25 @@ var CONNS=[
 {k:'although',fn:'CONCEDER algo y seguir con tu punto',cue:'___ we had very little time, we delivered on schedule.',ex:'Although we had very little time, we delivered on schedule.'},
 {k:'as a result',fn:'decir la CONSECUENCIA',cue:'We simplified the process; ___, we needed fewer review rounds.',ex:'We simplified the process; as a result, we needed fewer review rounds.'},
 {k:'on top of that',fn:'AÑADIR un punto más fuerte',cue:'The tool saves time. ___, it reduces errors.',ex:'The tool saves time. On top of that, it reduces errors.'},
-{k:'that said',fn:'MATIZAR después de reconocer algo',cue:'The solution is flexible. ___, it needs careful configuration.',ex:'The solution is flexible. That said, it needs careful configuration.'},
-{k:'whereas',fn:'CONTRASTAR dos cosas en la misma frase',cue:'One country kept a single catalog, ___ the other kept three.',ex:'One country kept a single catalog, whereas the other kept three.'},
 {k:'in order to',fn:'expresar la FINALIDAD',cue:'We ran workshops ___ agree on one template.',ex:'We ran workshops in order to agree on one template.'},
-{k:'which means',fn:'EXPLICAR la consecuencia de lo que acabas de decir',cue:'Orders sync every hour, ___ data can arrive one hour late.',ex:'Orders sync every hour, which means data can arrive one hour late.'},
-{k:'instead of',fn:'decir la ALTERNATIVA que elegiste',cue:'We automated the checks ___ repeating them by hand.',ex:'We automated the checks instead of repeating them by hand.'},
 {k:'as long as',fn:'poner una CONDICIÓN',cue:'We can go live ___ the critical tests pass.',ex:'We can go live as long as the critical tests pass.'},
+{k:'whereas',fn:'CONTRASTAR dos cosas en la misma frase',cue:'One country kept a single catalog, ___ the other kept three.',ex:'One country kept a single catalog, whereas the other kept three.'},
+{k:'that said',fn:'MATIZAR después de reconocer algo',cue:'The solution is flexible. ___, it needs careful configuration.',ex:'The solution is flexible. That said, it needs careful configuration.'},
+{k:'which means',fn:'EXPLICAR la consecuencia de lo que acabas de decir',cue:'Orders sync every hour, ___ data can arrive one hour late.',ex:'Orders sync every hour, which means data can arrive one hour late.'},
 {k:'in particular',fn:'DESTACAR un caso concreto',cue:'Several flows were risky. ___, the payment flow.',ex:'Several flows were risky. In particular, the payment flow.'},
+{k:'instead of',fn:'decir la ALTERNATIVA que elegiste',cue:'We automated the checks ___ repeating them by hand.',ex:'We automated the checks instead of repeating them by hand.'},
 {k:'to sum up',fn:'RESUMIR al final',cue:'___, we reduced risk and delivered on time.',ex:'To sum up, we reduced risk and delivered on time.'}
 ];
+var CGROUPS=[
+{g:'Oponer',q:'¿Las dos ideas se oponen?',keys:['however','whereas']},
+{g:'Conceder y matizar',q:'¿Reconoces algo y aun así sigues con tu punto?',keys:['although','that said']},
+{g:'Consecuencia',q:'¿Una idea es el resultado de la otra?',keys:['as a result','which means']},
+{g:'Añadir y destacar',q:'¿La segunda idea suma o destaca un caso?',keys:['on top of that','in particular']},
+{g:'Finalidad y alternativa',q:'¿Dices para qué lo hiciste, o qué elegiste en su lugar?',keys:['in order to','instead of']},
+{g:'Condición',q:'¿Una cosa depende de que se cumpla otra?',keys:['as long as']},
+{g:'Cerrar',q:'¿Estás resumiendo al final?',keys:['to sum up']}
+];
+function groupOfConn(k){for(var i=0;i<CGROUPS.length;i++)if(CGROUPS[i].keys.indexOf(k)>=0)return CGROUPS[i];return null;}
 var DRILLS=[
 {a:'We had very little time.',b:'We delivered on schedule.',k:'although',fn:'concesión',model:'Although we had very little time, we delivered on schedule.'},
 {a:'The pilot was on time.',b:'The data quality was poor.',k:'however',fn:'contraste',model:'The pilot was on time; however, the data quality was poor.'},
@@ -1377,7 +1388,7 @@ function connStats(text){
 function addConnCards(n){
   var have={};S.items.forEach(function(i){if(i.conn)have[i.conn]=1;});
   var add=CONNS.filter(function(c){return !have[c.k];}).slice(0,n);
-  add.forEach(function(c){S.items.push({id:uid(),type:'bloque',conn:c.k,lab:false,cond:null,es:'Conector para '+c.fn+'. ¿Cuál usas? «'+c.cue+'»',en:c.k,ex:c.ex,variants:null,created:today(),stage:0,due:addDays(today(),1),hist:[],recAt:null,relapses:0});});
+  add.forEach(function(c){S.items.push({id:uid(),type:'bloque',conn:c.k,lab:false,cond:null,es:'Relación: '+((groupOfConn(c.k)||{}).g||'')+'. Conector para '+c.fn+'. ¿Cuál usas? «'+c.cue+'»',en:c.k,ex:c.ex,variants:null,created:today(),stage:0,due:addDays(today(),1),hist:[],recAt:null,relapses:0});});
   if(add.length)save();
   return add.length;
 }
@@ -1418,7 +1429,10 @@ function connPane(){
   var cards=h('div',{class:'card'},
     h('h3',null,'Tarjetas de conectores ('+nHave+' de '+CONNS.length+' añadidas)'),
     h('p',{class:'muted small'},'La pista es la función (contrastar, conceder, resumir…) con un hueco; tú dices el conector y luego ves la respuesta. Repaso espaciado normal. Los añado de 4 en 4 para no saturarte; los ejemplos son míos, de contexto profesional.'),
-    h('div',{class:'chips'},CONNS.map(function(c){return h('span',{class:'pill'+(have[c.k]?' good':'')},c.k);})),
+    CGROUPS.map(function(G){return h('div',{class:'cgrp'},
+      h('div',null,h('b',null,G.g),' ',h('span',{class:'muted small'},G.q)),
+      G.keys.map(function(k){var c=CONNS.filter(function(x){return x.k===k;})[0];
+        return h('div',{class:'crow'},h('span',{class:'pill'+(have[k]?' good':'')},k),' ',h('span',{class:'small'},c.ex));}));}),
     h('button',{class:'primary small',disabled:nHave>=CONNS.length,onclick:function(){var n=addConnCards(4);DR.msg=n?('Añadidas '+n+' tarjetas. Primer repaso: mañana.'):'';render();}},nHave>=CONNS.length?'Ya añadiste todos':'Añadir 4 conectores nuevos'),
     DR.msg?h('p',{class:'good small'},DR.msg):null);
   var tod=S.drills.filter(function(x){return x.d===today();});
