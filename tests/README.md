@@ -1,0 +1,1 @@
+Suites jsdom de regresión. Requieren `npm i jsdom` y un build de prueba `/tmp/index_test.html` (index.html con un hook `window.__app` antes de `loadAll();`). test12–test15 cubren el recorrido «Tu día de hoy».

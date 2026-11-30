@@ -682,7 +682,7 @@ var UNITS=[
       {k:'Armas cada bloque',t:'Es una plantilla con un hueco que llenas con tus datos reales',ex:'I\'m a [rol] with [X] years of experience.'}],
   hid:[{t:'«Tell me about yourself» pide un resumen profesional, no tu historia de vida. (Recomendación mía de entrevistas, no un estudio.)'}],
   trap:[{t:'Empezar por datos personales o contar toda la trayectoria en orden cronológico.',ex:'I\'m a senior analyst…',no:'I was born in Venezuela and then…'}],
-  prod:'Di tu pitch de 90 segundos con las tres partes.'},
+  prod:'Di tu pitch de 90 segundos con las tres partes.',min:60},
  {id:'u8',n:8,title:'Cortesía para aclarar',q:'Da tres formas de pedir que repitan o aclaren, de más formal a menos formal.',
   st:[{t:'Más formal',ex:'Would you mind repeating that?'},{t:'Formal',ex:'Could you repeat that, please?'},{t:'Para confirmar',ex:'Just to make sure I understand, are you asking about…?'}],
   tr:[{k:'Quieres que te repitan algo',t:'Añade could o would y abre con una frase',ex:'Could you say that again, please?',no:'What?'},
@@ -885,6 +885,7 @@ function camProduce(n,s){
         var txt=(CM.text+(CM.partial?' '+CM.partial:'')).trim(),w=countWords(txt);
         if(u.pw){var low=' '+txt.toLowerCase().replace(/[^a-z\s]/g,' ')+' ',hit=u.pw.filter(function(x){return low.indexOf(' '+x+' ')>=0;}).length;
           if(hit<4){CM.err='Dijiste '+hit+' de las 6 palabras. Di al menos 4 de: '+u.pw.join(', ')+'.';render();return;}}
+        else if(u.min){if(w<u.min){CM.err='Un pitch de 90 segundos son unas 150 palabras (estimación mía). Di al menos '+u.min+'; llevas '+w+'.';render();return;}}
         else if(u.id==='u3'){ if(w<6){CM.err='Di con tus palabras la regla (al menos 6 palabras).';render();return;} }
         else if(w<12){CM.err='Di al menos tres frases (unas 12 palabras).';render();return;}
         var cs=connStats(txt);
