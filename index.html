@@ -134,6 +134,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin:4px 0}
 .csec p{margin:3px 0}
 .step.next{background:rgba(10,132,255,.07);border-radius:12px;padding-left:8px;padding-right:8px}
 .why{margin-top:14px}
+.it{margin:8px 0 12px}.itk{font-size:14px;color:var(--mute)}.itk b{color:var(--ink)}.itt{font-size:16px;margin:2px 0}
+.ex{font-size:15px;padding:3px 10px;border-radius:8px;margin:3px 0;display:block}
+.okx{background:rgba(52,199,89,.14)}.nox{background:rgba(255,59,48,.12)}
 </style>
 
 </head>
@@ -615,53 +618,77 @@ var STEPINFO={
   pitch:{t:'Tu pitch',min:10,why:'Es la medida real de avance: habla libre de 3 minutos, comparable de una semana a otra.'}
 };
 var UNITS=[
- {id:'u1',n:1,title:'Present perfect y past simple',q:'Present perfect o past simple: di la fórmula de cada uno y cuándo usas cada uno.',
-  st:'Present perfect = have o has + participio (I have worked). Past simple = verbo en pasado (I worked).',
-  tr:'Si hay un momento terminado (yesterday, in 2019, last year, ago), va past simple. Si hay since, for, already, yet, so far, ever o never, va present perfect.',
-  hid:'En inglés americano es común el past simple con already y yet («Did you finish yet?»). «I worked there for five years» = ya no trabajas ahí; «I\'ve worked here for five years» = sigues.',
-  trap:'En español dices «vivo aquí desde 2017», pero en inglés no va «I live here since». Va «I have lived here since 2017». (Ejemplo mío, no sale de un estudio.)',
+ {id:'u1',n:1,title:'Present perfect y past simple',q:'Present perfect o past simple: di la fórmula de cada uno y qué palabras te dicen cuál usar.',
+  st:[{t:'Present perfect = have / has + participio',ex:'I have worked here.'},{t:'Past simple = verbo en pasado',ex:'I worked there.'}],
+  tr:[{k:'yesterday, last year, in 2019, three years ago',t:'Past simple (hay un momento terminado)',ex:'I worked there in 2019.',no:'I have worked there in 2019.'},
+      {k:'since 2019, for five years, so far, already, yet, ever, never, just',t:'Present perfect',ex:'I have worked here since 2019.',no:'I work here since 2019.'},
+      {k:'Sigues en eso hoy',t:'Present perfect',ex:'I have lived in Valencia for 3 years. (sigo aquí)'},
+      {k:'Ya terminó, no sigues',t:'Past simple',ex:'I lived in Madrid for 3 years. (ya no vivo allí)'}],
+  hid:[{t:'En inglés americano es común el past simple con already y yet.',ex:'Did you finish yet?'}],
+  trap:[{t:'En español dices «vivo aquí desde 2017», pero en inglés el presente no se usa con since.',ex:'I have lived here since 2017.',no:'I live here since 2017.'}],
   prod:'Di tres frases tuyas: una con since, una con for y una con un año concreto en past simple.'},
  {id:'u2',n:2,title:'La terminación -ed',q:'¿Cómo suena la terminación -ed y de qué depende? Da un ejemplo de cada sonido.',
-  st:'-ed suena /t/ tras sonidos sordos (worked, helped), /d/ tras sonoros (played, delivered) y /ɪd/ tras t o d (wanted, needed).',
-  tr:'No mires la letra: escucha el último sonido del verbo. Solo /ɪd/ agrega una sílaba.',
-  hid:'«Worked» es una sola sílaba, no «work-ed». Casi nunca lleva énfasis.',
-  trap:'Pronunciar siempre una «e» en -ed, o comerse la terminación. Es una dificultad común en hispanohablantes (conocimiento general, no verificado aquí).',
+  st:[{t:'Suena /t/ tras sonidos sordos (p, k, f, s, sh, ch)',ex:'helped, looked, laughed, missed, watched'},
+      {t:'Suena /d/ tras sonidos sonoros (vocales y b, g, l, m, n, r, v, z, j)',ex:'played, called, delivered, changed'},
+      {t:'Suena /ɪd/ solo tras los sonidos t o d',ex:'wanted, needed, started, decided'}],
+  tr:[{k:'No mires la letra: escucha el último sonido antes de -ed',t:'Ese sonido decide cómo suena -ed',ex:'looked acaba en sonido k → /t/ (se dice «lukt»)',no:'No es «lu-ked»'},
+      {k:'Solo /ɪd/ agrega una sílaba',t:'Cuenta las sílabas',ex:'wanted = want-ed (2 sílabas), started = start-ed (2)',no:'worked = 1 sílaba, played = 1 sílaba, delivered = 3 (de-liv-ered), no 4'},
+      {k:'El verbo termina en sonido t o d',t:'Sí → /ɪd/ (suma sílaba). Si no → /t/ o /d/',ex:'needed → nee-ded',no:'called → una sílaba, acaba en l: /kɔːld/'}],
+  hid:[{t:'«Worked» es una sola sílaba y casi nunca lleva énfasis.',ex:'worked /wɜːrkt/',no:'work-ed'}],
+  trap:[{t:'Pronunciar siempre una «e» en -ed, o comerse la terminación. Es una dificultad común en hispanohablantes (conocimiento general, no verificado aquí).',ex:'managed = ma-naged (2 sílabas, acaba en /d/)',no:'ma-na-ged (3 sílabas)'}],
   prod:'Di en voz alta y rápido: worked, managed, started, delivered, reduced, tested.'},
  {id:'u3',n:3,title:'Formas débiles y contracciones',q:'¿Qué palabras se debilitan al hablar y a qué debes prestar atención al escuchar?',
-  st:'Las palabras gramaticales sin énfasis se debilitan: to /tə/, for /fər/, and /ən/, can /kən/.',
-  tr:'Al escuchar, atiende a las palabras con contenido (sustantivos, verbos, adjetivos) y deja pasar las pequeñas.',
-  hid:'Gonna, wanna, kinda y lemme son informales: sirven para entender; en una entrevista, úsalos con cuidado.',
-  trap:'Esperar oír cada palabra como en español. Ojo: en «I can do it» casi no se oye can; en «I can\'t do it» sí.',
+  st:[{t:'Palabras gramaticales sin énfasis se debilitan',ex:'to /tə/, for /fər/, and /ən/, can /kən/'},
+      {t:'Palabras con contenido sí se oyen claras (sustantivos, verbos, adjetivos)',ex:'manager, deliver, important'}],
+  tr:[{k:'Escuchas una frase rápida',t:'Atiende a las palabras con contenido y deja pasar las pequeñas',ex:'«I wanna go to the office» → oyes: go, office'},
+      {k:'can sin énfasis',t:'Casi no se oye: /kən/',ex:'I can do it → «ai kən du it»'},
+      {k:'can\'t',t:'Sí se oye clara: /kænt/',ex:'I can\'t do it → «ai kant du it»',no:'No lo confundas con can: la diferencia está en la vocal y en la t final'}],
+  hid:[{t:'Gonna, wanna, kinda y lemme son informales: sirven para entender.',ex:'gonna = going to, wanna = want to',no:'En una entrevista úsalos con cuidado'}],
+  trap:[{t:'Esperar oír cada palabra como en español.',ex:'I\'m going to send it → «aim gonna send it»'}],
   prod:'Esta unidad es de escucha: oye 15 a 30 segundos de un video con subtítulos en inglés, anota lo que oíste y compara. Luego di la regla con tus palabras.'},
  {id:'u4',n:4,title:'Irregulares por patrón',q:'Nombra los grupos de verbos irregulares y da un ejemplo de cada uno.',
-  st:'Grupo i-a-u: sing, sang, sung; swim, swam, swum. Pasado en -ought o -aught: bring, buy, think, catch, teach. Sin cambio: cut, put, set. Termina en d y pasa a t: send, build, spend. Vocal larga que se acorta: keep, feel.',
-  tr:'Ante un verbo nuevo, busca a qué grupo se parece y adivina por analogía. Funciona a menudo, no siempre.',
-  hid:'Los irregulares tienden a agruparse con verbos de sonido parecido. Es respaldo indirecto; no encontré un estudio que pruebe que enseñarlos así rinda más (es una apuesta razonable).',
-  trap:'Regularizar el verbo («bringed», «thinked»).',
+  st:[{t:'Grupo i-a-u',ex:'sing, sang, sung · swim, swam, swum'},
+      {t:'Pasado en -ought o -aught',ex:'bring→brought, buy→bought, think→thought, catch→caught, teach→taught'},
+      {t:'No cambian',ex:'cut, put, set'},
+      {t:'Terminan en d y pasan a t',ex:'send→sent, build→built, spend→spent'},
+      {t:'Vocal larga que se acorta',ex:'keep→kept, feel→felt'}],
+  tr:[{k:'Un verbo irregular nuevo',t:'Busca a qué grupo se parece y adivina por analogía',ex:'drink → drank → drunk (como sing)',no:'No siempre funciona: go→went→gone no sigue ningún grupo'}],
+  hid:[{t:'Los irregulares tienden a agruparse con verbos de sonido parecido. Es respaldo indirecto; no encontré un estudio que pruebe que enseñarlos así rinda más (es una apuesta razonable).'}],
+  trap:[{t:'Regularizar el verbo.',ex:'I brought it.',no:'I bringed it.'},{t:'Lo mismo con think.',ex:'I thought about it.',no:'I thinked about it.'}],
   prod:'Di tres frases tuyas en pasado, cada una con un verbo de un grupo distinto.'},
  {id:'u5',n:5,title:'However y although',q:'However frente a although: ¿cómo se puntúan y cuál es la trampa de «aunque… pero»?',
-  st:'«However,» va al inicio de una oración nueva, o tras punto y coma. «Although» une dos ideas dentro de la misma oración.',
-  tr:'Si hay un punto o punto y coma antes, usa however. Si es una sola oración, usa although.',
-  hid:'However al final de la oración suena más conversacional («It\'s risky, however.»).',
-  trap:'Copiar «aunque… pero». «Although the plan is good, but it\'s risky» es incorrecto: se quita el but.',
+  st:[{t:'However va al inicio de una oración nueva, con coma después',ex:'The plan is good. However, it is risky.'},
+      {t:'Although une dos ideas dentro de la misma oración',ex:'Although the plan is good, it is risky.'}],
+  tr:[{k:'Hay un punto o punto y coma antes',t:'Usa however',ex:'It is good; however, it is risky.',no:'It is good, however it is risky.'},
+      {k:'Es una sola oración',t:'Usa although (y quita el but)',ex:'Although it is good, it is risky.',no:'Although it is good, but it is risky.'}],
+  hid:[{t:'However al final de la oración suena más conversacional.',ex:'It\'s risky, however.'}],
+  trap:[{t:'Copiar «aunque… pero» del español: en inglés basta una de las dos palabras.',ex:'Although it is expensive, it is worth it.',no:'Although it is expensive, but it is worth it.'}],
   prod:'Di tres frases sobre un proyecto tuyo: una con however al inicio, una con although y una con however al final.'},
  {id:'u6',n:6,title:'Cognados y falsos amigos',q:'Da los patrones de cognados, el cambio de acento y los falsos amigos clave.',
-  st:'-tion = -ción, -ity = -idad, -ous = -oso, -ent = -ente.',
-  tr:'Ante una palabra larga de origen latino, prueba la versión en español y luego comprueba el acento, que suele cambiar.',
-  hid:'Analysis lleva el acento en la segunda sílaba; analyst, en la primera.',
-  trap:'Actually es «en realidad», no «actualmente» (currently). Eventually es «finalmente». Assist en el trabajo suele ser «ayudar»; asistir a un evento es attend. Sensible es «sensato».',
+  st:[{t:'-tion = -ción',ex:'implementation = implementación'},{t:'-ity = -idad',ex:'quality = calidad'},{t:'-ous = -oso',ex:'famous = famoso'},{t:'-ent = -ente',ex:'different = diferente'}],
+  tr:[{k:'Una palabra larga de origen latino',t:'Prueba la versión en español y luego comprueba el acento',ex:'analysis: acento en la 2.ª sílaba · analyst: en la 1.ª',no:'El acento suele cambiar respecto al español'},
+      {k:'actually',t:'Significa «en realidad»',ex:'Actually, I have a question.',no:'actually ≠ actualmente (eso es currently)'},
+      {k:'eventually',t:'Significa «finalmente»',ex:'Eventually, we finished.',no:'eventually ≠ eventualmente'},
+      {k:'attend / assist',t:'attend = asistir a un evento; assist = ayudar',ex:'I attended the meeting. I assisted a client.',no:'I assisted the meeting.'},
+      {k:'sensible',t:'Significa «sensato»',ex:'It is a sensible plan.',no:'Para «sensible» en español usa sensitive'}],
+  hid:[{t:'Muchas palabras de trabajo se parecen al español; stakeholder no.',ex:'analysis, process, implementation, documentation'}],
+  trap:[{t:'Confiar en que todo parecido es igual.',ex:'actually = en realidad',no:'actually = actualmente'}],
   prod:'Di tres frases tuyas con analysis, documentation e implementation, cuidando el acento.'},
  {id:'u7',n:7,title:'Bloques para presentarte',q:'Di tu pitch en tres partes (presente, pasado, futuro) y la plantilla de cada una.',
-  st:'Presente: «I\'m a senior business analyst with more than nine years of experience.» Pasado: «My background is in business analysis and quality assurance. Most recently, I worked as a digital consultant.» Futuro: «I\'m now looking for a senior role where I can have a real impact.»',
-  tr:'Cada bloque es una plantilla con un hueco que llenas con tus datos reales. No memorizas la frase: rellenas la estructura.',
-  hid:'«Tell me about yourself» pide un resumen profesional de uno a dos minutos, no tu historia de vida. (Recomendación mía de entrevistas, no un estudio.)',
-  trap:'Empezar por datos personales o contar toda la trayectoria en orden cronológico.',
+  st:[{t:'Presente: quién eres hoy',ex:'I\'m a senior business analyst with more than nine years of experience.'},
+      {t:'Pasado: de dónde vienes',ex:'My background is in business analysis and quality assurance. Most recently, I worked as a digital consultant.'},
+      {t:'Futuro: qué buscas',ex:'I\'m now looking for a senior role where I can have a real impact.'}],
+  tr:[{k:'«Tell me about yourself»',t:'Usa las tres partes en orden: presente, pasado, futuro',ex:'Dura 1 a 2 minutos y es profesional.',no:'No es tu historia de vida'},
+      {k:'Cada bloque',t:'Es una plantilla con un hueco que llenas con tus datos reales',ex:'I\'m a [rol] with [X] years of experience.'}],
+  hid:[{t:'«Tell me about yourself» pide un resumen profesional, no tu historia de vida. (Recomendación mía de entrevistas, no un estudio.)'}],
+  trap:[{t:'Empezar por datos personales o contar toda la trayectoria en orden cronológico.',ex:'I\'m a senior analyst…',no:'I was born in Venezuela and then…'}],
   prod:'Di tu pitch de 90 segundos con las tres partes.'},
  {id:'u8',n:8,title:'Cortesía para aclarar',q:'Da tres formas de pedir que repitan o aclaren, de más formal a menos formal.',
-  st:'«Could you…?», «Would you mind + verbo en -ing?» y «Just to make sure I understand, are you asking about…?»',
-  tr:'Más largo suena más cortés: añade could o would y una frase de apertura antes de pedir.',
-  hid:'«Sorry?» y «Pardon?» suavizan; un «What?» a secas suena brusco.',
-  trap:'Traducir «¿puedes repetirlo?» como «Can you repeat?». No es incorrecto, pero en una entrevista suena más directo.',
+  st:[{t:'Más formal',ex:'Would you mind repeating that?'},{t:'Formal',ex:'Could you repeat that, please?'},{t:'Para confirmar',ex:'Just to make sure I understand, are you asking about…?'}],
+  tr:[{k:'Quieres que repitan',t:'Añade could o would y abre con una frase',ex:'Could you say that again, please?',no:'What?'},
+      {k:'Would you mind…',t:'Va seguido de verbo en -ing',ex:'Would you mind speaking more slowly?',no:'Would you mind speak more slowly?'}],
+  hid:[{t:'Sorry? y Pardon? suavizan; un What? a secas suena brusco.'}],
+  trap:[{t:'Traducir «¿puedes repetirlo?» como Can you repeat?. No es incorrecto, pero en una entrevista suena más directo.',ex:'Could you repeat that, please?',no:'Can you repeat?'}],
   prod:'Di tres maneras de pedir que repitan, de más formal a menos formal.'}
 ];
 var DAYS1={1:['u1','u2'],2:['u3','u4'],3:['u5','u6'],4:['u7'],5:['u8']};
@@ -756,7 +783,7 @@ function viewCamino(){
       })):null,
     h('details',{class:'card sect'},h('summary',null,'Mi avance en la semana 1'),h('div',{class:'inner'},camProgress())),
     h('div',{class:'small muted',style:'margin:6px 4px'},'Para entender cómo funciona todo este método, mira el documento «Plan metodológico integrado» en tu proyecto.'),
-    h('p',{class:'small'},h('button',{class:'small',onclick:function(){view='hoy';render();}},'Ir al repaso de tarjetas')));
+    h('div',{class:'row'},h('button',{onclick:function(){TR.q=null;view='trucos';render();}},'Practicar trucos'),h('button',{class:'small',onclick:function(){view='hoy';render();}},'Ir al repaso de tarjetas')));
 }
 function unitState(u){
   if(!u)return 'Sin ver';
@@ -804,11 +831,12 @@ function camRecall(n,s){
       h('p',{class:'muted small'},'Dilo en voz alta antes de mirar la respuesta. Tienes '+PAT_LIMIT+' segundos para que cuente como recuerdo bueno.'),
       h('button',{class:'primary',onclick:function(){CM.sec=Math.round((Date.now()-CM.t0)/1000);CM.reveal=true;render();}},'Mostrar la respuesta'))
     :h('div',null,
-      h('div',{class:'csec',style:'border-color:var(--acc)'},h('b',null,'Estructura'),h('p',{class:'small'},u.st)),
-      h('div',{class:'csec',style:'border-color:var(--ok)'},h('b',null,'Truco'),h('p',{class:'small'},u.tr)),
-      h('div',{class:'csec',style:'border-color:var(--warn)'},h('b',null,'Trampa'),h('p',{class:'small'},u.trap)),
+      h('div',{class:'csec',style:'border-color:var(--acc)'},h('b',null,'Estructura'),itemsView(u.st)),
+      h('div',{class:'csec',style:'border-color:var(--ok)'},h('b',null,'Truco'),itemsView(u.tr)),
+      h('div',{class:'csec',style:'border-color:var(--warn)'},h('b',null,'Trampa'),itemsView(u.trap)),
       h('p',{class:CM.sec>PAT_LIMIT?'warn small':'muted small'},'Tardaste '+CM.sec+' s.'+(CM.sec>PAT_LIMIT?' Pasa de '+PAT_LIMIT+' s: aunque lo supieras, cuenta como no recordado.':'')),
-      h('div',{class:'row'},
+      h('div',{class:'row'},flagBtn(u.id)),
+      h('div',{class:'row',style:'margin-top:8px'},
         h('button',{class:'ok',onclick:function(){camGrade(n,s,true);}},'La dije bien'),
         h('button',{class:'bad',onclick:function(){camGrade(n,s,false);}},'Me faltó algo'))));
   if(!CM.reveal){var tm=setInterval(function(){var e=$('#camt');if(e)e.textContent=String(Math.round((Date.now()-CM.t0)/1000));else clearInterval(tm);},500);timerId=tm;}
@@ -833,7 +861,8 @@ function camLearn(n,s){
   return h('div',null,
     h('div',{class:'meta'},h('span',{class:'muted small'},'Patrón '+(CM.pos+1)+' de '+ids.length),h('span',{class:'pill'},'Parte '+(CM.sidx+1)+' de 4')),
     h('div',{class:'cbig'},u.title),
-    sh.map(function(x){return h('div',{class:'csec',style:'border-color:'+x[2]},h('b',null,x[1]),h('p',null,u[x[0]]));}),
+    sh.map(function(x){return h('div',{class:'csec',style:'border-color:'+x[2]},h('b',null,x[1]),itemsView(u[x[0]]));}),
+    CM.sidx>=3?h('div',{class:'row',style:'margin:8px 0'},flagBtn(u.id)):null,
     h('button',{class:'primary',onclick:function(){
       if(CM.sidx<3){CM.sidx++;}
       else{var c=cam();if(!c.units[u.id])c.units[u.id]={seen:today(),stage:0,due:addDays(today(),1),hist:[]};save();CM.pos++;CM.sidx=0;}
@@ -900,6 +929,46 @@ function camPitch(n,s){
       camStepFinish(n,s);}},'Guardar mi pitch'));
 }
 
+
+function itemsView(arr){
+  return h('div',null,(arr||[]).map(function(x){
+    return h('div',{class:'it'},
+      x.k?h('div',{class:'itk'},'Cuando: ',h('b',null,x.k)):null,
+      h('div',{class:'itt'},(x.k?'→ ':'• ')+x.t),
+      x.ex?h('div',{class:'ex okx'},'✓ '+x.ex):null,
+      x.no?h('div',{class:'ex nox'},'✗ '+x.no):null);
+  }));
+}
+function ensureUnit(id){var c=cam();if(!c.units[id])c.units[id]={seen:today(),stage:0,due:addDays(today(),1),hist:[]};return c.units[id];}
+function flagBtn(id){
+  var u=cam().units[id],on=!!(u&&u.flag);
+  return h('button',{class:'small'+(on?' on':''),onclick:function(){var x=ensureUnit(id);x.flag=!x.flag;save();render();}},on?'★ Marcado para practicar':'☆ Marcar para practicar');
+}
+var TR={q:null,pos:0,reveal:false,again:{}};
+function trBuild(){
+  var c=cam(),ids=Object.keys(c.units),fl=ids.filter(function(i){return c.units[i].flag;}),rest=ids.filter(function(i){return !c.units[i].flag;}),q=[];
+  fl.concat(rest).forEach(function(i){var un=unitById(i);if(!un)return;un.tr.forEach(function(r,j){q.push({u:i,j:j,flag:fl.indexOf(i)>=0});});});
+  return q;
+}
+function viewTrucos(){
+  var c=cam();
+  if(!TR.q){TR.q=trBuild();TR.pos=0;TR.reveal=false;TR.again={};}
+  var back=h('p',{class:'small'},h('button',{class:'small',onclick:function(){TR.q=null;view='camino';render();}},'Volver a Tu día'));
+  if(!TR.q.length)return h('div',null,h('div',{class:'card'},h('p',null,'Aún no hay trucos para practicar. Se desbloquean cuando ves un patrón nuevo en «Tu día».')),back);
+  if(TR.pos>=TR.q.length)return h('div',null,h('div',{class:'card'},h('h2',{style:'margin-top:0'},'Listo'),h('p',null,'Practicaste '+TR.q.length+' trucos.'),h('button',{class:'primary',onclick:function(){TR.q=null;render();}},'Practicar otra vez')),back);
+  var it=TR.q[TR.pos],un=unitById(it.u),r=un.tr[it.j];
+  return h('div',null,
+    h('div',{class:'card'},
+      h('div',{class:'meta'},h('span',{class:'muted small'},'Truco '+(TR.pos+1)+' de '+TR.q.length),h('span',{class:'pill'},(it.flag?'★ ':'')+un.title)),
+      h('div',{class:'cbig'},'Cuando: '+r.k),
+      !TR.reveal?h('div',null,h('p',{class:'muted small'},'¿Qué haces? Dilo en voz alta antes de mirar.'),h('button',{class:'primary',onclick:function(){TR.reveal=true;render();}},'Mostrar el truco'))
+      :h('div',null,itemsView([{t:r.t,ex:r.ex,no:r.no}]),
+        h('div',{class:'row'},h('button',{class:'ok',onclick:function(){TR.pos++;TR.reveal=false;render();}},'Lo sabía'),
+          h('button',{class:'bad',onclick:function(){if(!TR.again[TR.pos]){TR.again[TR.pos]=1;TR.q.push(it);}TR.pos++;TR.reveal=false;render();}},'Repasar otra vez'),
+          flagBtn(it.u)))),
+    back);
+}
+
 function render(){
   clearInterval(timerId);
   if(SUBS.indexOf(view)>=0){sub=view;view='prog';}
@@ -907,13 +976,13 @@ function render(){
   app.textContent='';
   var main=h('main',{class:'main'},header());
   if(notice){main.append(h('div',{class:'card'},notice,' ',h('button',{onclick:function(){notice='';render();}},'Cerrar')));}
-  var m=({camino:viewCamino,hoy:viewHoy,repaso:viewRepaso,cierre:viewCierre,agregar:viewAgregar,habla:viewHabla,prog:viewProg})[view]||viewHoy;
+  var m=({camino:viewCamino,trucos:viewTrucos,hoy:viewHoy,repaso:viewRepaso,cierre:viewCierre,agregar:viewAgregar,habla:viewHabla,prog:viewProg})[view]||viewHoy;
   var body=m();
   if(view==='repaso'||view==='cierre'||view==='agregar'){body=h('div',{class:'narrow'},body);}
   main.append(body);
   app.append(h('div',{class:'shell'},sidebar(),main));
 }
-var TITLES={camino:'Tu día de hoy',hoy:'Repaso de tarjetas',repaso:'Repaso',cierre:'Repaso de cierre',habla:'Hablar',agregar:'Añadir',prog:'Progreso'};
+var TITLES={camino:'Tu día de hoy',trucos:'Practicar trucos',hoy:'Repaso de tarjetas',repaso:'Repaso',cierre:'Repaso de cierre',habla:'Hablar',agregar:'Añadir',prog:'Progreso'};
 var ICONS={
  camino:'M5 12l5 5L20 7',
  hoy:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
