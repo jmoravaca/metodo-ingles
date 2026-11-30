@@ -123,6 +123,17 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin:4px 0}
 .hab-right .more .card{margin:0 0 22px}
 .hab-right .more .card h3:first-child{display:block;margin-top:0}
 .cgrp{margin:8px 0;padding:6px 0;border-top:1px solid var(--line,#e5e5ea)}.crow{margin:4px 0}
+
+.track{display:flex;gap:6px;margin:4px 0 8px}
+.cdot{flex:1;text-align:center;font-size:11px;color:var(--mute)}
+.cdot i{display:flex;width:26px;height:26px;margin:0 auto 3px;border-radius:50%;border:2px solid var(--line);align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:700}
+.cdot.on i{border-color:var(--acc);color:var(--acc)}.cdot.on{color:var(--acc);font-weight:600}
+.cdot.done i{background:var(--ok);border-color:var(--ok);color:#fff}
+.cbig{font-size:21px;line-height:1.3;font-weight:650;margin:10px 0}
+.csec{border-left:4px solid var(--acc);padding:2px 0 2px 12px;margin:12px 0}
+.csec p{margin:3px 0}
+.step.next{background:rgba(10,132,255,.07);border-radius:12px;padding-left:8px;padding-right:8px}
+.why{margin-top:14px}
 </style>
 
 </head>
@@ -298,7 +309,7 @@ function countWords(t){var m=(t||'').match(/[A-Za-zÀ-ÿ'’-]+/g);return m?m.le
 function countFillers(t){var m=(t||'').match(FILLER_RE);return m?m.length:0;}
 
 /* ---------- estado y guardado ---------- */
-function blank(){return {v:1,updated:0,settings:{level:30,prompts:['','','']},items:[],errors:[],tests:[],days:{},labBatches:0,path:{level:'B1+',gate:'aviso',history:[],external:false},famRelapses:{},reps:[],stars:[],mocks:[],opps:[],fort:[],uses:[],drills:[],starsSeeded:false};}
+function blank(){return {v:1,updated:0,settings:{level:30,prompts:['','','']},items:[],errors:[],tests:[],days:{},labBatches:0,path:{level:'B1+',gate:'aviso',history:[],external:false},camino:{start:'',days:{},units:{},takes:[],weekly:[]},famRelapses:{},reps:[],stars:[],mocks:[],opps:[],fort:[],uses:[],drills:[],starsSeeded:false};}
 function normalize(o){
   var s=Object.assign(blank(),o);
   s.path=Object.assign({level:'B1+',gate:'aviso',history:[],external:false},s.path||{});
@@ -313,6 +324,12 @@ function normalize(o){
     s.settings.promptsSince=today();
   }
   if(!s.famRelapses||typeof s.famRelapses!=='object')s.famRelapses={};
+  s.camino=Object.assign({start:'',days:{},units:{},takes:[],weekly:[]},s.camino||{});
+  if(!s.camino.days||typeof s.camino.days!=='object'||Array.isArray(s.camino.days))s.camino.days={};
+  if(!s.camino.units||typeof s.camino.units!=='object'||Array.isArray(s.camino.units))s.camino.units={};
+  if(!Array.isArray(s.camino.takes))s.camino.takes=[];
+  if(!Array.isArray(s.camino.weekly))s.camino.weekly=[];
+  Object.keys(s.camino.units).forEach(function(k){var u=s.camino.units[k];if(!Array.isArray(u.hist))u.hist=[];if(typeof u.stage!=='number')u.stage=0;if(!u.due)u.due=today();});
   ['reps','stars','mocks','opps','fort','uses','drills'].forEach(function(k){if(!Array.isArray(s[k]))s[k]=[];});
   if(!s.starsSeeded){STAR_DRAFTS.forEach(function(d){if(!s.stars.some(function(x){return x.id===d.id;}))s.stars.push({id:d.id,title:d.title,es:d.es,st:d.st,act:d.act,res:d.res,check:d.check.slice(),ok:false});});s.starsSeeded=true;}
   s.items.forEach(function(it){
@@ -327,7 +344,7 @@ function normalize(o){
   return s;
 }
 var S=normalize(blank());
-var view='hoy',sub='resumen',addMode='rapida',session=null,labDraft=null,timerId=null,notice='';
+var view='camino',sub='resumen',addMode='rapida',session=null,labDraft=null,timerId=null,notice='';
 
 function cacheLocal(){try{localStorage.setItem('mi-ingles',JSON.stringify(S));}catch(e){}}
 function save(){S.updated=Date.now();cacheLocal();Store.queue();}
@@ -587,6 +604,302 @@ var SUBS=['resumen','errores','ruta','semana','lab','datos'];
 var SUBLBL={resumen:'Resumen',errores:'Errores',ruta:'Ruta',semana:'Prueba semanal',lab:'Laboratorio',datos:'Datos'};
 var LBL={'Visto':'Nuevo','En repaso':'Aprendiendo','En trabajo':'Aprendiendo','Recuperable':'Lo recuerdas','Transferido':'Lo usas hablando','Internalizado provisional':'Casi tuyo','Confirmado':'Tuyo','Sin tarjetas':'Sin tarjetas'};
 function lbl(x){return LBL[x]||x;}
+/* ---------- camino guiado: «Tu día de hoy» (v6) ---------- */
+var PAT_LIMIT=20;
+var STEPINFO={
+  recall:{t:'Recuperar',min:8,why:'Intentas decir la regla antes de mirar. Recuperar rinde más que releer (efecto de la prueba, g≈0.50; verificado).'},
+  learn:{t:'Patrón nuevo',min:5,why:'Primero entiendes la estructura, el truco y la trampa. La enseñanza explícita rinde más que solo exponerse (verificado en metaanálisis).'},
+  produce:{t:'Producir',min:8,why:'Dices frases tuyas en voz alta. Generar y decir en voz alta mejora el recuerdo (generación ≈0.40, producción g≈0.37; verificado).'},
+  mix:{t:'Mezclar',min:5,why:'Alternas patrones de días anteriores. Mezclar temas es un principio de la tesis; no lo reverifiqué hoy.'},
+  close:{t:'Cierre',min:4,why:'Dices en 60 segundos lo aprendido, sin notas: otra recuperación, ahora con producción.'},
+  pitch:{t:'Tu pitch',min:10,why:'Es la medida real de avance: habla libre de 3 minutos, comparable de una semana a otra.'}
+};
+var UNITS=[
+ {id:'u1',n:1,title:'Present perfect y past simple',q:'Present perfect o past simple: di la fórmula de cada uno y cuándo usas cada uno.',
+  st:'Present perfect = have o has + participio (I have worked). Past simple = verbo en pasado (I worked).',
+  tr:'Si hay un momento terminado (yesterday, in 2019, last year, ago), va past simple. Si hay since, for, already, yet, so far, ever o never, va present perfect.',
+  hid:'En inglés americano es común el past simple con already y yet («Did you finish yet?»). «I worked there for five years» = ya no trabajas ahí; «I\'ve worked here for five years» = sigues.',
+  trap:'En español dices «vivo aquí desde 2017», pero en inglés no va «I live here since». Va «I have lived here since 2017». (Ejemplo mío, no sale de un estudio.)',
+  prod:'Di tres frases tuyas: una con since, una con for y una con un año concreto en past simple.'},
+ {id:'u2',n:2,title:'La terminación -ed',q:'¿Cómo suena la terminación -ed y de qué depende? Da un ejemplo de cada sonido.',
+  st:'-ed suena /t/ tras sonidos sordos (worked, helped), /d/ tras sonoros (played, delivered) y /ɪd/ tras t o d (wanted, needed).',
+  tr:'No mires la letra: escucha el último sonido del verbo. Solo /ɪd/ agrega una sílaba.',
+  hid:'«Worked» es una sola sílaba, no «work-ed». Casi nunca lleva énfasis.',
+  trap:'Pronunciar siempre una «e» en -ed, o comerse la terminación. Es una dificultad común en hispanohablantes (conocimiento general, no verificado aquí).',
+  prod:'Di en voz alta y rápido: worked, managed, started, delivered, reduced, tested.'},
+ {id:'u3',n:3,title:'Formas débiles y contracciones',q:'¿Qué palabras se debilitan al hablar y a qué debes prestar atención al escuchar?',
+  st:'Las palabras gramaticales sin énfasis se debilitan: to /tə/, for /fər/, and /ən/, can /kən/.',
+  tr:'Al escuchar, atiende a las palabras con contenido (sustantivos, verbos, adjetivos) y deja pasar las pequeñas.',
+  hid:'Gonna, wanna, kinda y lemme son informales: sirven para entender; en una entrevista, úsalos con cuidado.',
+  trap:'Esperar oír cada palabra como en español. Ojo: en «I can do it» casi no se oye can; en «I can\'t do it» sí.',
+  prod:'Esta unidad es de escucha: oye 15 a 30 segundos de un video con subtítulos en inglés, anota lo que oíste y compara. Luego di la regla con tus palabras.'},
+ {id:'u4',n:4,title:'Irregulares por patrón',q:'Nombra los grupos de verbos irregulares y da un ejemplo de cada uno.',
+  st:'Grupo i-a-u: sing, sang, sung; swim, swam, swum. Pasado en -ought o -aught: bring, buy, think, catch, teach. Sin cambio: cut, put, set. Termina en d y pasa a t: send, build, spend. Vocal larga que se acorta: keep, feel.',
+  tr:'Ante un verbo nuevo, busca a qué grupo se parece y adivina por analogía. Funciona a menudo, no siempre.',
+  hid:'Los irregulares tienden a agruparse con verbos de sonido parecido. Es respaldo indirecto; no encontré un estudio que pruebe que enseñarlos así rinda más (es una apuesta razonable).',
+  trap:'Regularizar el verbo («bringed», «thinked»).',
+  prod:'Di tres frases tuyas en pasado, cada una con un verbo de un grupo distinto.'},
+ {id:'u5',n:5,title:'However y although',q:'However frente a although: ¿cómo se puntúan y cuál es la trampa de «aunque… pero»?',
+  st:'«However,» va al inicio de una oración nueva, o tras punto y coma. «Although» une dos ideas dentro de la misma oración.',
+  tr:'Si hay un punto o punto y coma antes, usa however. Si es una sola oración, usa although.',
+  hid:'However al final de la oración suena más conversacional («It\'s risky, however.»).',
+  trap:'Copiar «aunque… pero». «Although the plan is good, but it\'s risky» es incorrecto: se quita el but.',
+  prod:'Di tres frases sobre un proyecto tuyo: una con however al inicio, una con although y una con however al final.'},
+ {id:'u6',n:6,title:'Cognados y falsos amigos',q:'Da los patrones de cognados, el cambio de acento y los falsos amigos clave.',
+  st:'-tion = -ción, -ity = -idad, -ous = -oso, -ent = -ente.',
+  tr:'Ante una palabra larga de origen latino, prueba la versión en español y luego comprueba el acento, que suele cambiar.',
+  hid:'Analysis lleva el acento en la segunda sílaba; analyst, en la primera.',
+  trap:'Actually es «en realidad», no «actualmente» (currently). Eventually es «finalmente». Assist en el trabajo suele ser «ayudar»; asistir a un evento es attend. Sensible es «sensato».',
+  prod:'Di tres frases tuyas con analysis, documentation e implementation, cuidando el acento.'},
+ {id:'u7',n:7,title:'Bloques para presentarte',q:'Di tu pitch en tres partes (presente, pasado, futuro) y la plantilla de cada una.',
+  st:'Presente: «I\'m a senior business analyst with more than nine years of experience.» Pasado: «My background is in business analysis and quality assurance. Most recently, I worked as a digital consultant.» Futuro: «I\'m now looking for a senior role where I can have a real impact.»',
+  tr:'Cada bloque es una plantilla con un hueco que llenas con tus datos reales. No memorizas la frase: rellenas la estructura.',
+  hid:'«Tell me about yourself» pide un resumen profesional de uno a dos minutos, no tu historia de vida. (Recomendación mía de entrevistas, no un estudio.)',
+  trap:'Empezar por datos personales o contar toda la trayectoria en orden cronológico.',
+  prod:'Di tu pitch de 90 segundos con las tres partes.'},
+ {id:'u8',n:8,title:'Cortesía para aclarar',q:'Da tres formas de pedir que repitan o aclaren, de más formal a menos formal.',
+  st:'«Could you…?», «Would you mind + verbo en -ing?» y «Just to make sure I understand, are you asking about…?»',
+  tr:'Más largo suena más cortés: añade could o would y una frase de apertura antes de pedir.',
+  hid:'«Sorry?» y «Pardon?» suavizan; un «What?» a secas suena brusco.',
+  trap:'Traducir «¿puedes repetirlo?» como «Can you repeat?». No es incorrecto, pero en una entrevista suena más directo.',
+  prod:'Di tres maneras de pedir que repitan, de más formal a menos formal.'}
+];
+var DAYS1={1:['u1','u2'],2:['u3','u4'],3:['u5','u6'],4:['u7'],5:['u8']};
+var PITCHQ='Tell me about yourself and your last role.';
+var SECS=[['st','Estructura','var(--acc)'],['tr','Truco','var(--ok)'],['hid','Lo que no dicen los cursos','#af52de'],['trap','Trampa del hispanohablante','var(--warn)']];
+var CM={active:false,step:'',q:null,pos:0,reveal:false,t0:0,sec:0,retried:{},sidx:0,text:'',partial:'',typed:false,err:'',msg:'',rsec:0,rt0:0,pos2:0,elsa:'',elsaW:'',chk:{}};
+function unitById(id){for(var i=0;i<UNITS.length;i++)if(UNITS[i].id===id)return UNITS[i];return null;}
+function cam(){return S.camino;}
+function camDoneDays(){var n=0;Object.keys(cam().days).forEach(function(k){if(cam().days[k].done)n++;});return n;}
+function camDayNo(){return camDoneDays()+1;}
+function camDoneToday(){var t=today(),r=null;Object.keys(cam().days).forEach(function(k){var d=cam().days[k];if(d.done&&d.date===t)r=Number(k);});return r;}
+function camToday(n){return DAYS1[n]||[];}
+function camDay(n){var d=cam().days[n];if(!d){d={date:'',steps:{},done:false};cam().days[n]=d;}return d;}
+function camDue(){var t=today(),u=cam().units;return Object.keys(u).filter(function(k){return u[k].due<=t;}).sort(function(a,b){return u[a].due<u[b].due?-1:u[a].due>u[b].due?1:0;});}
+function camPool(n){var td=camToday(n),u=cam().units;return Object.keys(u).filter(function(k){return td.indexOf(k)<0;});}
+function camSteps(n){
+  var d=camDay(n),out=[];
+  if(camDue().length>0||d.steps.recall!==undefined)out.push('recall');
+  if(n>=1&&n<=5){
+    out.push('learn');out.push('produce');
+    if(camPool(n).length>0||d.steps.mix!==undefined)out.push('mix');
+    out.push('close');
+  }else if(n===6){out.push('pitch');}
+  else if(n===7){out.push('mix');}
+  return out;
+}
+function camStepDone(n,s){return d_done(camDay(n),s);}
+function d_done(d,s){return d.steps[s]===true;}
+function camNextStep(n){var st=camSteps(n);for(var i=0;i<st.length;i++)if(!camDay(n).steps[st[i]])return st[i];return '';}
+function camReset(){CM.q=null;CM.pos=0;CM.reveal=false;CM.t0=0;CM.sec=0;CM.retried={};CM.sidx=0;CM.text='';CM.partial='';CM.err='';CM.msg='';CM.rsec=0;CM.rt0=0;CM.pos2=0;CM.chk={};CM.elsa='';CM.elsaW='';}
+function camGo(step){if(!cam().start){cam().start=today();save();}CM.active=true;CM.step=step;camReset();render();window.scrollTo(0,0);}
+function camStepFinish(n,s){camDay(n).steps[s]=true;save();camReset();var nx=camNextStep(n);CM.step=nx;if(!nx){camDay(n).done=true;camDay(n).date=today();save();CM.active=false;}render();window.scrollTo(0,0);}
+function camLive(){
+  var el=$('#camlive');
+  if(el)el.textContent=(CM.text+(CM.partial?(CM.text?' ':'')+CM.partial:''))||'Aquí aparecerá lo que digas.';
+  var c=$('#camcount');if(c)c.textContent=countWords(CM.text+' '+CM.partial)+' palabras';
+}
+function camTrack(n,cur){
+  var st=camSteps(n);
+  return h('div',{class:'track'},st.map(function(s,i){
+    var done=camDay(n).steps[s]===true,on=s===cur;
+    return h('div',{class:'cdot'+(done?' done':'')+(on?' on':'')},h('i',null,done?'✓':String(i+1)),h('span',null,STEPINFO[s].t));
+  }));
+}
+function camMic(){
+  if(!AI.dict||CM.typed){
+    return h('div',null,
+      h('label',null,'Escribe lo que dirías (una frase por línea)'),
+      h('textarea',{id:'camtxt',oninput:function(e){CM.text=e.target.value;var c=$('#camcount');if(c)c.textContent=countWords(CM.text)+' palabras';}},CM.text),
+      h('div',{class:'meta'},h('span',{class:'muted small',id:'camcount'},countWords(CM.text)+' palabras'),AI.dict?h('button',{class:'small',onclick:function(){CM.typed=false;render();}},'Usar el micrófono'):null));
+  }
+  var rec=hab.rec==='listening'&&hab.sink==='camino';
+  return h('div',null,
+    rec?micBtn('Terminar',true,function(){AI.dict.stop();}):micBtn(CM.text?'Seguir hablando':'Hablar',false,function(){CM.err='';startRec('camino');}),
+    h('div',{class:'live',id:'camlive'},(CM.text+(CM.partial?(CM.text?' ':'')+CM.partial:''))||'Aquí aparecerá lo que digas.'),
+    h('div',{class:'meta'},h('span',{class:'muted small',id:'camcount'},countWords(CM.text+' '+CM.partial)+' palabras'),
+      h('span',null,CM.text&&!rec?h('button',{class:'small',onclick:function(){CM.text='';CM.partial='';render();}},'Borrar'):null,' ',
+        h('button',{class:'small',onclick:function(){CM.typed=true;render();}},'Prefiero escribir'))),
+    hab.err&&hab.sink==='camino'?h('p',{class:'badtxt small'},hab.err):null);
+}
+function camHero(n){
+  var dn=camDoneToday();
+  if(n>7&&!dn)return h('div',{class:'hero'},h('div',{class:'small'},'Semana 1 completa'),h('h2',null,'Terminaste la semana 1'),h('p',null,'La semana 2 se carga cuando revisemos tus resultados. Mientras tanto, usa el repaso de tarjetas.'));
+  var d=camDay(n),steps=camSteps(n),next=camNextStep(n),ids=camToday(n);
+  if(dn){
+    var nxt=camToday(dn+1).map(function(i){return unitById(i).title;});
+    return h('div',{class:'hero'},h('div',{class:'small'},'Día '+dn+' de 7 · Semana 1'),h('h2',null,'Día completo'),
+      h('p',null,'Hiciste todos los pasos de hoy. Para y descansa: dormir bien ayuda a consolidar (de la tesis; no lo reverifiqué hoy).'+(nxt.length?' Mañana: '+nxt.join(' y ')+'.':'')));
+  }
+  var mins=steps.reduce(function(a,s){return a+STEPINFO[s].min;},0);
+  return h('div',{class:'hero'},h('div',{class:'small'},'Día '+n+' de 7 · Semana 1 · unos '+mins+' min'),
+    h('h2',null,n<=5?(ids.map(function(i){return unitById(i).title;}).join(' y ')):n===6?'Tu pitch de 3 minutos':'Solo repaso'),
+    h('p',null,n<=5?'Hoy aprendes la estructura, la dices con tus palabras y la repasas mañana. Nada de memorizar frases.':n===6?'Hablas libre sobre ti y tu último puesto. Es la medida de tu avance.':'Hoy no hay contenido nuevo: solo recuperas lo de la semana.'),
+    next?h('button',{class:'primary',onclick:function(){camGo(next);}},Object.keys(d.steps).length?'Continuar':'Empezar'):h('button',{class:'primary',onclick:function(){d.done=true;d.date=today();save();render();}},'Cerrar el día'));
+}
+function viewCamino(){
+  var c=cam();
+  var dn=camDoneToday(),n=dn||camDayNo();
+  if(CM.active&&CM.step&&!dn){return camStepView(n);}
+  var steps=n<=7?camSteps(n):[],next=n<=7&&!dn?camNextStep(n):'';
+  var due=camDue().length;
+  return h('div',null,
+    camHero(n),
+    steps.length&&n<=7?h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Tu día en '+steps.length+' pasos'),
+      steps.map(function(s,i){
+        var done=camDay(n).steps[s]===true;
+        return h('div',{class:'step'+(done?' done':'')+(s===next?' next':'')},
+          h('div',{class:'n'},done?'✓':String(i+1)),
+          h('div',{style:'flex:1'},h('div',null,h('b',null,STEPINFO[s].t),' ',h('span',{class:'pill'},STEPINFO[s].min+' min'),
+            s==='recall'?h('span',{class:'muted small'},' · '+due+' pendiente'+(due===1?'':'s')):null),
+            h('details',null,h('summary',null,'Por qué funciona'),h('p',{class:'small',style:'margin:4px 0'},STEPINFO[s].why))));
+      })):null,
+    h('details',{class:'card sect'},h('summary',null,'Mi avance en la semana 1'),h('div',{class:'inner'},camProgress())),
+    h('div',{class:'small muted',style:'margin:6px 4px'},'Para entender cómo funciona todo este método, mira el documento «Plan metodológico integrado» en tu proyecto.'),
+    h('p',{class:'small'},h('button',{class:'small',onclick:function(){view='hoy';render();}},'Ir al repaso de tarjetas')));
+}
+function unitState(u){
+  if(!u)return 'Sin ver';
+  var s=u.stage;
+  return s<=0?'Nuevo':s<3?'Aprendiendo':s<6?'Lo recuerdas':'Casi tuyo';
+}
+function camProgress(){
+  var c=cam(),rows=UNITS.map(function(u){
+    var st=c.units[u.id],ok=0,tot=0;
+    if(st)st.hist.forEach(function(x){if(x.kind==='recall'){tot++;if(x.strict)ok++;}});
+    return h('tr',null,h('td',null,u.n+'. '+u.title),h('td',null,unitState(st)),h('td',null,st?st.due:'–'),h('td',null,tot?(ok+' de '+tot):'–'));
+  });
+  var wk=c.weekly.map(function(w){return h('tr',null,h('td',null,w.d),h('td',null,String(w.words)),h('td',null,String(w.per100)),h('td',null,w.b2.join(', ')||'–'),h('td',null,w.elsa||'–'));});
+  return h('div',null,
+    h('table',null,h('thead',null,h('tr',null,['Unidad','Estado','Próximo repaso','Recuerdos buenos'].map(function(x){return h('th',null,x);}))),h('tbody',null,rows)),
+    h('p',{class:'muted small'},'Los estados son criterios míos: Nuevo (aún sin repasar), Aprendiendo (1 a 2 recuerdos buenos seguidos), Lo recuerdas (3 a 5), Casi tuyo (6 o más). «Bueno» significa que lo dijiste bien en '+PAT_LIMIT+' s o menos.'),
+    c.weekly.length?h('div',null,h('h4',null,'Tus pitches'),h('table',null,h('thead',null,h('tr',null,['Fecha','Palabras','Básicos por 100','Conectores B2','ELSA'].map(function(x){return h('th',null,x);}))),h('tbody',null,wk))):null);
+}
+function camStepView(n){
+  var s=CM.step,info=STEPINFO[s]||{t:'',why:''};
+  var body={recall:camRecall,learn:camLearn,produce:camProduce,mix:camRecall,close:camClose,pitch:camPitch}[s];
+  return h('div',null,camTrack(n,s),
+    h('div',{class:'card'},h('div',{class:'tag'},info.t+' · '+info.min+' min'),body(n,s),
+      h('p',{class:'why small muted'},'Por qué: '+info.why)),
+    h('p',{class:'small'},h('button',{class:'small',onclick:function(){CM.active=false;CM.step='';camReset();render();}},'Salir (se guarda lo hecho)')));
+}
+function camQueue(n,s){
+  var t=today();
+  if(s==='recall')return camDue().slice(0,8);
+  var pool=camPool(n);
+  return shuffle(pool.slice()).slice(0,3);
+}
+function camRecall(n,s){
+  if(!CM.q){CM.q=camQueue(n,s);CM.pos=0;CM.reveal=false;CM.t0=Date.now();}
+  if(!CM.q.length||CM.pos>=CM.q.length){
+    return h('div',null,h('h2',{style:'margin-top:0'},'Listo'),h('p',null,CM.q.length?'Repasaste '+CM.q.length+' patrón'+(CM.q.length===1?'':'es')+'.':'Hoy no hay nada para repasar en este paso.'),
+      h('button',{class:'primary',onclick:function(){camStepFinish(n,s);}},'Siguiente paso'));
+  }
+  var u=unitById(CM.q[CM.pos]);
+  var el=h('div',null,
+    h('div',{class:'meta'},h('span',{class:'muted small'},'Patrón '+(CM.pos+1)+' de '+CM.q.length),h('span',{class:'pill'},u.title)),
+    h('div',{class:'cbig'},u.q),
+    !CM.reveal?h('div',null,
+      h('div',{class:'timer',id:'camt'},'0'),
+      h('p',{class:'muted small'},'Dilo en voz alta antes de mirar la respuesta. Tienes '+PAT_LIMIT+' segundos para que cuente como recuerdo bueno.'),
+      h('button',{class:'primary',onclick:function(){CM.sec=Math.round((Date.now()-CM.t0)/1000);CM.reveal=true;render();}},'Mostrar la respuesta'))
+    :h('div',null,
+      h('div',{class:'csec',style:'border-color:var(--acc)'},h('b',null,'Estructura'),h('p',{class:'small'},u.st)),
+      h('div',{class:'csec',style:'border-color:var(--ok)'},h('b',null,'Truco'),h('p',{class:'small'},u.tr)),
+      h('div',{class:'csec',style:'border-color:var(--warn)'},h('b',null,'Trampa'),h('p',{class:'small'},u.trap)),
+      h('p',{class:CM.sec>PAT_LIMIT?'warn small':'muted small'},'Tardaste '+CM.sec+' s.'+(CM.sec>PAT_LIMIT?' Pasa de '+PAT_LIMIT+' s: aunque lo supieras, cuenta como no recordado.':'')),
+      h('div',{class:'row'},
+        h('button',{class:'ok',onclick:function(){camGrade(n,s,true);}},'La dije bien'),
+        h('button',{class:'bad',onclick:function(){camGrade(n,s,false);}},'Me faltó algo'))));
+  if(!CM.reveal){var tm=setInterval(function(){var e=$('#camt');if(e)e.textContent=String(Math.round((Date.now()-CM.t0)/1000));else clearInterval(tm);},500);timerId=tm;}
+  return el;
+}
+function camGrade(n,s,ok){
+  var id=CM.q[CM.pos],u=cam().units[id],t=today(),strict=ok&&CM.sec<=PAT_LIMIT;
+  if(!u){u=cam().units[id]={seen:t,stage:0,due:addDays(t,1),hist:[]};}
+  u.hist.push({d:t,kind:s==='recall'?'recall':'mix',ok:ok,sec:CM.sec,strict:strict});
+  if(s==='recall'){
+    if(strict){u.stage=Math.min(u.stage+1,INTERVALS.length-1);u.due=addDays(t,INTERVALS[u.stage]);}
+    else{u.stage=0;u.due=addDays(t,1);if(!CM.retried[id]){CM.retried[id]=1;CM.q.push(id);}}
+  }else if(!strict){u.stage=0;if(u.due>addDays(t,1))u.due=addDays(t,1);}
+  save();
+  CM.pos++;CM.reveal=false;CM.sec=0;CM.t0=Date.now();
+  render();
+}
+function camLearn(n,s){
+  var ids=camToday(n),u=unitById(ids[CM.pos]);
+  if(!u){return h('div',null,h('h2',{style:'margin-top:0'},'Listo'),h('p',null,'Ya viste los patrones de hoy. Mañana los repasas sin mirar.'),h('button',{class:'primary',onclick:function(){camStepFinish(n,s);}},'Siguiente paso'));}
+  var sh=SECS.slice(0,CM.sidx+1);
+  return h('div',null,
+    h('div',{class:'meta'},h('span',{class:'muted small'},'Patrón '+(CM.pos+1)+' de '+ids.length),h('span',{class:'pill'},'Parte '+(CM.sidx+1)+' de 4')),
+    h('div',{class:'cbig'},u.title),
+    sh.map(function(x){return h('div',{class:'csec',style:'border-color:'+x[2]},h('b',null,x[1]),h('p',null,u[x[0]]));}),
+    h('button',{class:'primary',onclick:function(){
+      if(CM.sidx<3){CM.sidx++;}
+      else{var c=cam();if(!c.units[u.id])c.units[u.id]={seen:today(),stage:0,due:addDays(today(),1),hist:[]};save();CM.pos++;CM.sidx=0;}
+      render();}},CM.sidx<3?'Siguiente: '+SECS[CM.sidx+1][1]:'Entendido'));
+}
+function camProduce(n,s){
+  var ids=camToday(n),u=unitById(ids[CM.pos]);
+  if(!u){
+    return h('div',null,h('h2',{style:'margin-top:0'},'Listo'),h('p',null,'Hablaste con los patrones de hoy.'),
+      h('label',{class:'chk',style:'font-size:14px;color:inherit'},h('input',{type:'checkbox',checked:!!camDay(n).elsa,onchange:function(e){camDay(n).elsa=e.target.checked;save();}}),h('span',null,'Hoy también practiqué mi sonido de la semana en ELSA (opcional).')),
+      h('button',{class:'primary',onclick:function(){camStepFinish(n,s);}},'Siguiente paso'));
+  }
+  return h('div',null,
+    h('div',{class:'meta'},h('span',{class:'muted small'},'Patrón '+(CM.pos+1)+' de '+ids.length),h('span',{class:'pill'},u.title)),
+    h('div',{class:'cbig'},u.prod),
+    camMic(),
+    CM.err?h('p',{class:'badtxt small'},CM.err):null,
+    h('div',{class:'row',style:'margin-top:10px'},
+      h('button',{class:'primary',onclick:function(){
+        var txt=(CM.text+(CM.partial?' '+CM.partial:'')).trim(),w=countWords(txt);
+        if(u.id==='u3'){ if(w<6){CM.err='Di con tus palabras la regla (al menos 6 palabras).';render();return;} }
+        else if(w<12){CM.err='Di al menos tres frases (unas 12 palabras).';render();return;}
+        var cs=connStats(txt);
+        cam().takes.push({d:today(),unit:u.id,words:w,b2:cs.b2,text:txt});save();
+        CM.pos++;CM.text='';CM.partial='';CM.err='';render();}},'Guardar y seguir'),
+      h('button',{onclick:function(){CM.pos++;CM.text='';CM.partial='';CM.err='';render();}},'Saltar este patrón')));
+}
+function camClose(n,s){
+  var ids=camToday(n);
+  if(CM.pos2===0){
+    return h('div',null,h('div',{class:'cbig'},'Di en 60 segundos lo que aprendiste hoy, sin notas.'),
+      camMic(),CM.err?h('p',{class:'badtxt small'},CM.err):null,
+      h('button',{class:'primary',style:'margin-top:10px',onclick:function(){
+        var txt=(CM.text+(CM.partial?' '+CM.partial:'')).trim();
+        if(countWords(txt)<15){CM.err='Di al menos unas 15 palabras.';render();return;}
+        CM.pos2=1;CM.err='';render();}},'Revisar'));
+  }
+  return h('div',null,h('div',{class:'cbig'},'¿Qué mencionaste?'),
+    h('p',{class:'muted small'},'Marca lo que dijiste sin mirar. Lo que no marques pasa a tu repaso de mañana.'),
+    ids.map(function(i){var u=unitById(i);return h('label',{class:'chk',style:'font-size:16px;color:inherit;text-transform:none;letter-spacing:0'},
+      h('input',{type:'checkbox',checked:!!CM.chk[i],onchange:function(e){CM.chk[i]=e.target.checked;}}),h('span',null,'La estructura y la trampa de «'+u.title+'»'));}),
+    h('button',{class:'primary',onclick:function(){
+      var txt=(CM.text+(CM.partial?' '+CM.partial:'')).trim();
+      camDay(n).close={text:txt,words:countWords(txt),said:ids.filter(function(i){return CM.chk[i];})};
+      ids.forEach(function(i){if(!CM.chk[i]){var u=cam().units[i];if(u){u.stage=0;u.due=addDays(today(),1);}}});
+      camStepFinish(n,s);}},'Terminar el día'));
+}
+function camPitch(n,s){
+  var rec=hab.rec==='listening'&&hab.sink==='camino';
+  return h('div',null,
+    h('div',{class:'cbig'},PITCHQ),
+    h('p',{class:'muted small'},'Habla de 2 a 3 minutos, sin guion. Usa las tres partes de la unidad 7 y al menos un however o although.'),
+    camMic(),CM.err?h('p',{class:'badtxt small'},CM.err):null,
+    h('details',{class:'card',style:'margin:10px 0 0'},h('summary',null,'Reporte de ELSA (opcional)'),
+      h('label',null,'Puntuación'),h('input',{type:'text',value:CM.elsa,oninput:function(e){CM.elsa=e.target.value;}}),
+      h('label',null,'Tres palabras marcadas'),h('input',{type:'text',value:CM.elsaW,oninput:function(e){CM.elsaW=e.target.value;}})),
+    h('button',{class:'primary',style:'margin-top:10px',onclick:function(){
+      var txt=(CM.text+(CM.partial?' '+CM.partial:'')).trim(),w=countWords(txt);
+      if(w<40){CM.err='Habla un poco más: al menos unas 40 palabras.';render();return;}
+      var cs=connStats(txt);
+      cam().weekly.push({d:today(),words:w,b2:cs.b2,per100:cs.per100,sec:Math.round(CM.rsec),elsa:CM.elsa.trim(),elsaW:CM.elsaW.trim(),text:txt});save();
+      CM.msg='Palabras: '+w+'. Conectores B2: '+(cs.b2.join(', ')||'ninguno')+'. Básicos por cada 100 palabras: '+cs.per100+'.';
+      notice=CM.msg;
+      camStepFinish(n,s);}},'Guardar mi pitch'));
+}
+
 function render(){
   clearInterval(timerId);
   if(SUBS.indexOf(view)>=0){sub=view;view='prog';}
@@ -594,14 +907,15 @@ function render(){
   app.textContent='';
   var main=h('main',{class:'main'},header());
   if(notice){main.append(h('div',{class:'card'},notice,' ',h('button',{onclick:function(){notice='';render();}},'Cerrar')));}
-  var m=({hoy:viewHoy,repaso:viewRepaso,cierre:viewCierre,agregar:viewAgregar,habla:viewHabla,prog:viewProg})[view]||viewHoy;
+  var m=({camino:viewCamino,hoy:viewHoy,repaso:viewRepaso,cierre:viewCierre,agregar:viewAgregar,habla:viewHabla,prog:viewProg})[view]||viewHoy;
   var body=m();
   if(view==='repaso'||view==='cierre'||view==='agregar'){body=h('div',{class:'narrow'},body);}
   main.append(body);
   app.append(h('div',{class:'shell'},sidebar(),main));
 }
-var TITLES={hoy:'Hoy',repaso:'Repaso',cierre:'Repaso de cierre',habla:'Hablar',agregar:'Añadir',prog:'Progreso'};
+var TITLES={camino:'Tu día de hoy',hoy:'Repaso de tarjetas',repaso:'Repaso',cierre:'Repaso de cierre',habla:'Hablar',agregar:'Añadir',prog:'Progreso'};
 var ICONS={
+ camino:'M5 12l5 5L20 7',
  hoy:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
  habla:'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6',
  agregar:'M12 5v14M5 12h14',
@@ -613,7 +927,7 @@ function header(){
     h('div',{class:'muted small',id:'status'},statusText()));
 }
 function sidebar(){
-  var nav=[['hoy','Hoy'],['habla','Hablar'],['agregar','Añadir'],['prog','Progreso']];
+  var nav=[['camino','Tu día'],['hoy','Repaso'],['habla','Hablar'],['agregar','Añadir'],['prog','Progreso']];
   return h('aside',{class:'side'},
     h('h1',null,'Mi método de inglés'),
     nav.map(function(n){
@@ -1192,7 +1506,7 @@ function repeatToday(){
 }
 var hab={mode:'q',q:QBANK[0],custom:'',starId:'',rec:'idle',text:'',partial:'',t0:0,sec:0,err:'',an:null,anBusy:false,anErr:'',sel:{},saved:false,savedMsg:'',reveal:false,typed:false,typedSec:'',repSaved:false,rw:{},rwBusy:'',rwMsg:'',newDesc:'',newBusy:false,newMsg:'',lastQ:''};
 var AI={dict:null,samp:null};
-function inHabla(){return view==='habla';}
+function inHabla(){return view==='habla'||view==='camino';}
 function liveUpd(){
   var el=$('#live');
   if(el)el.textContent=(hab.text+(hab.partial?(hab.text?' ':'')+hab.partial:''))||'Aquí aparecerá lo que digas.';
@@ -1203,8 +1517,8 @@ function initAI(){
   window.claude.use('dictation').then(function(d){
     if(!d)return;
     AI.dict=d;
-    d.onPartial(function(e){var t=(e&&e.text)||'';if(hab.sink==='drill'){DR.partial=t;drUpd();}else{hab.partial=t;liveUpd();}});
-    d.onFinal(function(e){var t=(e&&e.text)||'';if(hab.sink==='drill'){DR.text=(DR.text?DR.text+t:t.replace(/^\s+/,''));DR.partial='';drUpd();}else{hab.text=(hab.text?hab.text+t:t.replace(/^\s+/,''));hab.partial='';liveUpd();}});
+    d.onPartial(function(e){var t=(e&&e.text)||'';if(hab.sink==='camino'){CM.partial=t;camLive();}else if(hab.sink==='drill'){DR.partial=t;drUpd();}else{hab.partial=t;liveUpd();}});
+    d.onFinal(function(e){var t=(e&&e.text)||'';if(hab.sink==='camino'){CM.text=(CM.text?CM.text+t:t.replace(/^\s+/,''));CM.partial='';camLive();}else if(hab.sink==='drill'){DR.text=(DR.text?DR.text+t:t.replace(/^\s+/,''));DR.partial='';drUpd();}else{hab.text=(hab.text?hab.text+t:t.replace(/^\s+/,''));hab.partial='';liveUpd();}});
     d.onState(function(e){
       if(e.state==='listening'){if(!hab.t0)hab.t0=Date.now();}
       if(e.state==='idle'){
