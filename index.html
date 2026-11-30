@@ -135,6 +135,17 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin:4px 0}
 /* ---------- constantes ---------- */
 var INTERVALS=[1,3,7,16,35,75,150];
 var LIMIT_SEC=10;
+var NEW_MAX=15,DEBT_MAX=30;
+function newRoom(){
+  var t=today(),made=S.items.filter(function(i){return i.created===t&&!i.lab;}).length;
+  var due=S.items.filter(function(i){return i.due<=t;}).length;
+  var debt=due>DEBT_MAX;
+  return {made:made,room:Math.max(0,NEW_MAX-made),due:due,debt:debt,blocked:debt||made>=NEW_MAX};
+}
+function newMsg(nr){
+  return nr.debt?('Tienes '+nr.due+' tarjetas por repasar (más de '+DEBT_MAX+'). Ponte al día antes de añadir material nuevo.')
+    :('Ya añadiste '+nr.made+' tarjetas nuevas hoy (tope '+NEW_MAX+'). Las demás, mañana.');
+}
 var CAP={15:20,30:30,60:45};
 var FILLER_RE=/\b(?:uh+|um+|uhm+|erm+|er|hmm+|mm+|eh)\b/gi;
 var BASE={fill:14.5,wpm:81};
@@ -714,10 +725,11 @@ function buildPlan(lv,dow){
     why:'Repetir la misma tarea reduce las pausas y las muletillas; es lo más parecido a una entrevista real.',
     done:repsQ>=needReps,prog:repsQ+' de '+needReps+' hechas',btn:'Ir a Hablar',go:function(){if(QBANK.indexOf(q)>=0){hab.q=q;hab.mode='q';}view='habla';render();}});
   if(lv>=30){
+    var nrp=newRoom();
     steps.push({title:'Tarjetas nuevas',min:'10 min',
-      what:'Añade al menos '+needCards+' tarjetas: frases de trabajo que necesitas decir en entrevista, o errores nuevos.',
+      what:nrp.debt?('Hoy no añadas tarjetas nuevas: tienes '+nrp.due+' por repasar. Primero ponte al día; esta pausa cuenta como paso hecho.'):'Añade entre '+needCards+' y '+NEW_MAX+' tarjetas: frases de trabajo que necesitas decir en entrevista, o errores nuevos. Tope diario de '+NEW_MAX+' (criterio de la tesis: 10–15); si el repaso se acumula, se pausa.',
       why:'Cada error convertido en tarjeta vuelve en el calendario; sin tarjeta, el error se repite.',
-      done:newToday>=needCards,prog:newToday+' de '+needCards+' añadidas hoy',btn:'Añadir tarjeta',go:function(){view='agregar';addMode='rapida';render();}});
+      done:nrp.debt||newToday>=needCards,prog:nrp.debt?'pausado por repasos pendientes':(newToday+' de '+needCards+' añadidas hoy (tope '+NEW_MAX+')'),btn:'Añadir tarjeta',go:function(){view='agregar';addMode='rapida';render();}});
     var todays=S.items.filter(function(i){return i.created===t;});
     steps.push({title:'Repaso de cierre',min:'3 min',
       what:todays.length?('Al final del día, mejor antes de dormir: intenta recordar de memoria las '+todays.length+' tarjeta'+(todays.length===1?'':'s')+' que creaste hoy y mira la respuesta después. No cambia el calendario: es un intento extra.'):'Hoy no creaste tarjetas nuevas. Este paso queda completo.',
@@ -913,7 +925,9 @@ function viewAgregar(){
     h('button',{class:addMode==='rapida'?'on':'',onclick:function(){addMode='rapida';render();}},'Tarjeta rápida'),
     h('button',{class:addMode==='error'?'on':'',onclick:function(){addMode='error';render();}},'Registrar error'),
     h('button',{class:addMode==='lab'?'on':'',onclick:function(){addMode='lab';render();}},'Lote del laboratorio'));
-  return h('div',null,tabs,addMode==='rapida'?formRapida():addMode==='error'?formError():formLab());
+  var nr=newRoom();
+  var banner=h('div',{class:'card'+(nr.blocked?' warn':'')},nr.blocked?newMsg(nr):('Nuevas hoy: '+nr.made+' de '+NEW_MAX+'. Quedan '+nr.room+'.'+(addMode==='lab'?' El lote del laboratorio no cuenta para el tope, pero se pausa si tienes repasos acumulados.':'')));
+  return h('div',null,tabs,banner,addMode==='rapida'?formRapida():addMode==='error'?formError():formLab());
 }
 function formRapida(){
   var f={es:'',en:'',ex:'',type:'bloque'};
@@ -927,6 +941,7 @@ function formRapida(){
     h('label',null,'Tipo'),h('select',{onchange:function(e){f.type=e.target.value;}},h('option',{value:'bloque'},'Bloque o frase'),h('option',{value:'palabra'},'Palabra')),
     h('div',{style:'margin-top:12px'},h('button',{class:'primary',onclick:function(){
       if(!f.es.trim()||!f.en.trim()){msg.className='badtxt small';msg.textContent='Faltan la pista en español o la frase en inglés.';return;}
+      var nr=newRoom();if(nr.blocked){msg.className='badtxt small';msg.textContent=newMsg(nr);return;}
       S.items.push({id:uid(),type:f.type,lab:false,cond:null,es:f.es.trim(),en:f.en.trim(),ex:f.ex.trim(),variants:null,created:today(),stage:0,due:addDays(today(),1),hist:[],recAt:null,relapses:0});
       save();notice='Tarjeta guardada. Primer repaso: mañana.';render();
     }},'Guardar tarjeta')),msg);
@@ -983,6 +998,7 @@ function formLab(){
     h('button',{class:'primary',onclick:function(){
       var bad=rows.some(function(r){return r.cond==='C'&&(!r.variants.past.trim()||!r.variants.perfect.trim()||!r.variants.future.trim());});
       if(bad){msg.textContent='Faltan variantes en el grupo C: cada ítem necesita las tres.';return;}
+      var nrl=newRoom();if(nrl.debt){msg.textContent=newMsg(nrl);return;}
       S.labBatches++;
       rows.forEach(function(r){
         S.items.push({id:uid(),type:r.cond==='A'?'palabra':'bloque',lab:true,batch:S.labBatches,cond:r.cond,es:r.es,en:r.en,ex:r.ex,variants:r.cond==='C'?{past:r.variants.past.trim(),perfect:r.variants.perfect.trim(),future:r.variants.future.trim()}:null,created:today(),stage:0,due:addDays(today(),1),hist:[],recAt:null,relapses:0});
@@ -1007,6 +1023,7 @@ function formError(){
     h('label',null,'Dónde ocurrió'),h('select',{onchange:function(e){f.src=e.target.value;}},['habla','email','entrevista','otro'].map(function(r){return h('option',{value:r},r);})),
     h('div',{style:'margin-top:12px'},h('button',{class:'primary',onclick:function(){
       if(!f.wrong.trim()||!f.right.trim()){msg.className='badtxt small';msg.textContent='Faltan el error o la forma correcta.';return;}
+      var nr=newRoom();if(nr.blocked){msg.className='badtxt small';msg.textContent=newMsg(nr);return;}
       var rr=addErrorCard(f.wrong.trim(),f.right.trim(),f.rule,f.src,f.es.trim()),before={status:rr.before},relapse=rr.relapse;
       save();notice='Error registrado y tarjeta creada. Primer repaso: mañana.'+(relapse?' Esta familia estaba en «'+lbl(before.status)+'» y vuelve a aparecer: cuenta como recaída y baja a «Aprendiendo».':'');render();
     }},'Guardar error'),msg));
@@ -1340,20 +1357,22 @@ function addMejoraCard(said,better,cat,why,q){
 function dupCard(wrong,right){return S.items.some(function(i){return (i.type==='error'||i.type==='mejora')&&(i.wrong||'').toLowerCase()===wrong.toLowerCase()&&(i.en||'').toLowerCase()===right.toLowerCase();});}
 function saveFindings(){
   var an=hab.an;if(!an)return;
-  var ne=0,nu=0,dup=0,rel=0,q=currentQuestion(),n0=S.items.length;
+  var ne=0,nu=0,dup=0,rel=0,sk=0,q=currentQuestion(),n0=S.items.length,nr0=newRoom();
   an.errors.forEach(function(x,i){
     if(!hab.sel['e'+i])return;
     if(dupCard(x.said,x.fix)){dup++;return;}
+    if(newRoom().blocked){sk++;return;}
     var r=addErrorCard(x.said,x.fix,x.rule,'habla',x.why?('Corrige. '+x.why):'');if(r.relapse)rel++;ne++;
   });
   an.ups.forEach(function(x,i){
     if(!hab.sel['u'+i])return;
     if(dupCard(x.said,x.better)){dup++;return;}
+    if(newRoom().blocked){sk++;return;}
     addMejoraCard(x.said,x.better,x.cat,x.why,q);nu++;
   });
   hab.newIds=S.items.slice(n0).map(function(i){return i.id;});
-  hab.saved=true;
-  hab.savedMsg=(ne+nu?('Guardadas '+ne+' corrección'+(ne===1?'':'es')+' y '+nu+' mejora'+(nu===1?'':'s')+' como tarjetas. Primer repaso: mañana.'):'No se guardó nada.')+(dup?(' '+dup+' ya existía'+(dup===1?'':'n')+'.'):'')+(rel?(' '+rel+' familia'+(rel===1?'':'s')+' ya recuperada'+(rel===1?'':'s')+' vuelve a aparecer: cuenta como recaída.'):'');
+  hab.saved=!sk;
+  hab.savedMsg=(sk?(sk+' sin guardar: '+newMsg(newRoom())+' Pulsa Guardar de nuevo cuando puedas, sin cerrar esta pantalla. '):'')+(ne+nu?('Guardadas '+ne+' corrección'+(ne===1?'':'es')+' y '+nu+' mejora'+(nu===1?'':'s')+' como tarjetas. Primer repaso: mañana.'):'No se guardó nada.')+(dup?(' '+dup+' ya existía'+(dup===1?'':'n')+'.'):'')+(rel?(' '+rel+' familia'+(rel===1?'':'s')+' ya recuperada'+(rel===1?'':'s')+' vuelve a aparecer: cuenta como recaída.'):'');
   save();render();
 }
 function starPrompt(kind,st,note){
@@ -1387,7 +1406,8 @@ function connStats(text){
 }
 function addConnCards(n){
   var have={};S.items.forEach(function(i){if(i.conn)have[i.conn]=1;});
-  var add=CONNS.filter(function(c){return !have[c.k];}).slice(0,n);
+  var nr=newRoom();if(nr.blocked)return 0;
+  var add=CONNS.filter(function(c){return !have[c.k];}).slice(0,Math.min(n,nr.room));
   add.forEach(function(c){S.items.push({id:uid(),type:'bloque',conn:c.k,lab:false,cond:null,es:'Relación: '+((groupOfConn(c.k)||{}).g||'')+'. Conector para '+c.fn+'. ¿Cuál usas? «'+c.cue+'»',en:c.k,ex:c.ex,variants:null,created:today(),stage:0,due:addDays(today(),1),hist:[],recAt:null,relapses:0});});
   if(add.length)save();
   return add.length;
@@ -1433,7 +1453,7 @@ function connPane(){
       h('div',null,h('b',null,G.g),' ',h('span',{class:'muted small'},G.q)),
       G.keys.map(function(k){var c=CONNS.filter(function(x){return x.k===k;})[0];
         return h('div',{class:'crow'},h('span',{class:'pill'+(have[k]?' good':'')},k),' ',h('span',{class:'small'},c.ex));}));}),
-    h('button',{class:'primary small',disabled:nHave>=CONNS.length,onclick:function(){var n=addConnCards(4);DR.msg=n?('Añadidas '+n+' tarjetas. Primer repaso: mañana.'):'';render();}},nHave>=CONNS.length?'Ya añadiste todos':'Añadir 4 conectores nuevos'),
+    h('button',{class:'primary small',disabled:nHave>=CONNS.length,onclick:function(){var n=addConnCards(4);var nr2=newRoom();DR.msg=n?('Añadidas '+n+' tarjetas. Primer repaso: mañana.'):(nr2.blocked?newMsg(nr2):'');render();}},nHave>=CONNS.length?'Ya añadiste todos':'Añadir 4 conectores nuevos'),
     DR.msg?h('p',{class:'good small'},DR.msg):null);
   var tod=S.drills.filter(function(x){return x.d===today();});
   var tot=S.drills.length,okT=S.drills.filter(function(x){return x.ok;}).length;
