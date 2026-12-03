@@ -5,7 +5,7 @@ const click=(w,t)=>{const b=btn(w,t);if(!b)throw new Error('no «'+t+'»: '+T(w)
 const type=(w,v)=>{const t=w.document.querySelector('textarea');t.value=v;t.dispatchEvent(new w.Event('input',{bubbles:true}));};
 const sub=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
 const shift=(w,n=1)=>{const c=w.__app.S.camino;Object.values(c.days).forEach(d=>{if(d.date)d.date=sub(d.date,n);});Object.values(c.units).forEach(u=>{u.due=sub(u.due,n);u.seen=sub(u.seen,n);});w.__app.save();w.__app.render();};
-const learn=(w,k)=>{for(let i=0;i<k;i++)for(const b of ['Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);};
+const learn=(w,k)=>{for(let i=0;i<k;i++)for(const b of ['Siguiente: Equivalencia en español','Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);};
 async function boot(ls){const dom=new JSDOM(html,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,beforeParse(w){w.crypto={getRandomValues:a=>require('crypto').webcrypto.getRandomValues(a)};if(ls)w.localStorage.setItem('mi-ingles',ls);}});await new Promise(r=>setTimeout(r,200));return dom;}
 (async()=>{
  let dom=await boot(),w=dom.window;
