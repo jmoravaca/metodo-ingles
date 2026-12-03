@@ -4,7 +4,7 @@ const html=fs.readFileSync('/tmp/index_test.html','utf8');let f=0;function ok(c,
 const w=dom.window;await new Promise(r=>setTimeout(r,200));
 const T=()=>w.document.querySelector('#app').textContent;const click=t=>{const b=[...w.document.querySelectorAll('button')].find(x=>x.textContent.trim()===t);if(!b)throw new Error('no '+t+' :: '+T().slice(0,300));b.click();};
 click('Practicar trucos');ok(/Aún no hay trucos/.test(T()),'sin trucos al inicio');click('Volver a Tu día');
-click('Empezar');for(const b of ['Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante'])click(b);
+click('Empezar');for(const b of ['Siguiente: Equivalencia en español','Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante'])click(b);
 ok(/(Situación|Si ves)/.test(T())&&/✓/.test(T())&&/✗/.test(T()),'truco estructurado con ✓ y ✗');
 click('☆ Marcar para practicar');ok(w.__app.camino().units.u1.flag===true,'unidad marcada');
 click('Entendido');click('Salir (se guarda lo hecho)');

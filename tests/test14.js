@@ -15,7 +15,7 @@ function click(w,t){const b=btn(w,t);if(!b)throw new Error('no button «'+t+'» 
 function type(w,v){const t=w.document.querySelector('textarea');if(!t)throw new Error('no textarea en: '+T(w).slice(0,200));t.value=v;t.dispatchEvent(new w.Event('input',{bubbles:true}));}
 const sub=(s,n)=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
 function shift(w,n=1){const c=w.__app.S.camino;Object.values(c.days).forEach(d=>{if(d.date)d.date=sub(d.date,n);});Object.values(c.units).forEach(u=>{u.due=sub(u.due,n);u.seen=sub(u.seen,n);});w.__app.save();w.__app.render();}
-const learnAll=(w,k)=>{for(let i=0;i<k;i++)for(const b of ['Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);};
+const learnAll=(w,k)=>{for(let i=0;i<k;i++)for(const b of ['Siguiente: Equivalencia en español','Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);};
 (async()=>{
  // ===== A. auditoría de datos =====
  let dom=await boot();let w=dom.window;const U=w.__app.UNITS;

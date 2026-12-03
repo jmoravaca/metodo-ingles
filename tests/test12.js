@@ -23,8 +23,8 @@ const W12='I have worked here since two thousand and seventeen and also for nine
  ok(!w.__app.camino().start,'render no guarda nada antes de empezar');
  click(w,'Empezar');
  ok(/Estructura/.test(txt(w))&&!/Trampa del/.test(txt(w).replace(/Siguiente: [^P]*/,'')),'aprender: Estructura al inicio');
- for(const b of ['Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);
- for(const b of ['Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);
+ for(const b of ['Siguiente: Equivalencia en español','Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);
+ for(const b of ['Siguiente: Equivalencia en español','Siguiente: Truco','Siguiente: Lo que no dicen los cursos','Siguiente: Trampa del hispanohablante','Entendido'])click(w,b);
  ok(Object.keys(w.__app.camino().units).length===2,'dos unidades vistas');
  click(w,'Siguiente paso');
  ok(/Di tres frases/.test(txt(w)),'producir u1');
